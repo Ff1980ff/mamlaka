@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>✨ SOCIAL SOUL STUDIO | استوديو روح التواصل</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Dubai:wght@500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-app: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --primary: #6366f1; /* Indigo */
+            --success: #10b981; /* Emerald */
+            --danger: #ef4444;  /* Red for Mourning */
+            --warning: #f59e0b; /* Amber for Celebration */
+            --shadow: 0 10px 25px rgba(0,0,0,0.05);
+            --radius: 16px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; outline: none; -webkit-tap-highlight-color: transparent; }
+        
+        body {
+            background-color: var(--bg-app);
+            color: var(--text-main);
+            font-family: 'Cairo', sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        header {
+            padding: 15px 20px;
+            background: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+        }
+        .logo { font-weight: 900; font-size: 1.2rem; color: var(--primary); }
+        .mood-indicator { 
+            padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: bold;
+            transition: 0.3s;
+        }
+
+        /* Main Stage (Preview Area) */
+        .stage-container {
+            flex: 1;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #e2e8f0;
+            overflow: hidden;
+        }
+        
+        canvas#previewCanvas {
+            max-width: 100%;
+            max-height: 100%;
+            background: white;
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+            object-fit: contain;
+        }
+
+        video#liveCam {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            object-fit: cover; display: none; z-index: 1;
+        }
+
+        /* Controls Dock */
+        .controls-dock {
+            background: white;
+            padding: 20px;
+            border-top-left-radius: 20px;
+            border-top-right-radius: 20px;
+            box-shadow: 0 -5px 20px rgba(0,0,0,0.1);
+            z-index: 200;
+            display: grid;
+            gap: 15px;
+        }
+
+        /* Mood Selector */
+        .moods-grid {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding-bottom: 5px;
+        }
+        .mood-btn {
+            min-width: 80px;
+            padding: 10px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            background: white;
+            cursor: pointer;
+            text-align: center;
+            font-weight: bold;
+            font-size: 0.85rem;
+            transition: 0.2s;
+        }
+        .mood-btn.active { border-color: var(--primary); background: #eff6ff; color: var(--primary); }
+        .mood-btn[data-mood="mourning"].active { border-color: var(--danger); background: #fef2f2; color: var(--danger); }
+        .mood-btn[data-mood="celebration"].active { border-color: var(--warning); background: #fffbeb; color: var(--warning); }
+
+        /* Inputs */
+        .input-group { display: flex; gap: 10px; }
+        input[type="text"] {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            font-family: inherit;
+        }
+        
+        /* Action Buttons */
+        .actions-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+        .btn-action {
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            transition: 0.2s;
+        }
+        .btn-camera { background: #dbeafe; color: #1e40af; }
+        .btn-upload { background: #dcfce7; color: #166534; }
+        .btn-record { background: #fee2e2; color: #991b1b; }
+        .btn-export { 
+            grid-column: span 3; 
+            background: linear-gradient(45deg, var(--primary), #8b5cf6); 
+            color: white; 
+            padding: 15px; 
+            font-size: 1.1rem;
+            box-shadow: 0 5px 15px rgba(99, 102, 241, 0.4);
+        }
+
+        button:hover { transform: translateY(-2px); filter: brightness(1.05); }
+        button:active { transform: scale(0.98); }
+
+        /* Hidden File Input */
+        #fileInput { display: none; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">SOUL STUDIO ✨</div>
+    <div id="moodBadge" class="mood-indicator" style="background:#e2e8f0; color:#64748b;">مزاج محايد</div>
+</header>
+
+<div class="stage-container">
+    <!-- Live Camera Feed -->
+    <video id="liveCam" autoplay playsinline muted></video>
+    
+    <!-- The Canvas where we compose everything -->
+    <canvas id="previewCanvas"></canvas>
+</div>
+
+<div class="controls-dock">
+    <!-- 1. Mood Selection -->
+    <div class="moods-grid">
+        <button class="mood-btn active" data-mood="neutral" onclick="setMood('neutral')">⚪ محايد</button>
+        <button class="mood-btn" data-mood="celebration" onclick="setMood('celebration')">🎉 تهنئة</button>
+        <button class="mood-btn" data-mood="mourning" onclick="setMood('mourning')">🕯️ تعزية</button>
+        <button class="mood-btn" data-mood="motivational" onclick="setMood('motivational')">🔥 تحفيز</button>
+    </div>
+
+    <!-- 2. Text Input -->
+    <div class="input-group">
+        <input type="text" id="captionText" placeholder="اكتب رسالتك هنا..." value="أطيب التمنيات">
+    </div>
+
+    <!-- 3. Media Actions -->
+    <div class="actions-row">
+        <button class="btn-action btn-camera" onclick="startCamera()">📷 كاميرا</button>
+        <button class="btn-action btn-upload" onclick="document.getElementById('fileInput').click()">📁 رفع</button>
+        <button class="btn-action btn-record" onclick="toggleAudioRecord()">🎤 صوت</button>
+    </div>
+    
+    <input type="file" id="fileInput" accept="image/*,video/*" onchange="handleUpload(this)">
+
+    <!-- 4. Export Button -->
+    <button class="btn-action btn-export" onclick="exportVideo()">🚀 إنشاء وتصدير الفيديو</button>
+</div>
+
+<script>
+    // --- State Management ---
+    const canvas = document.getElementById('previewCanvas');
+    const ctx = canvas.getContext('2d');
+    const videoEl = document.getElementById('liveCam');
+    let currentStream = null;
+    let uploadedMedia = null; // Image or Video element
+    let mediaType = 'none'; // 'image', 'video', 'camera'
+    let audioBlob = null;
+    let isRecordingAudio = false;
+    let recorder = null;
+    let chunks = [];
+    
+    // Theme Colors based on Mood
+    const themes = {
+        neutral: { bg: '#ffffff', text: '#1e293b', accent: '#64748b' },
+        celebration: { bg: '#fffbeb', text: '#92400e', accent: '#f59e0b' },
+        mourning: { bg: '#f1f5f9', text: '#334155', accent: '#475569' }, // Soft Grey
+        motivational: { bg: '#eff6ff', text: '#1e3a8a', accent: '#3b82f6' }
+    };
+    let currentTheme = themes.neutral;
+
+    // Initialize Canvas Size
+    function resizeCanvas() {
+        const container = canvas.parentElement;
+        canvas.width = container.clientWidth;
+        canvas.height = container.clientHeight;
+        drawFrame();
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // --- 1. Mood Logic ---
+    function setMood(moodKey) {
+        document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('active'));
+        document.querySelector(`[data-mood="${moodKey}"]`).classList.add('active');
+        
+        currentTheme = themes[moodKey];
+        
+        // Update Badge UI
+        const badge = document.getElementById('moodBadge');
+        badge.innerText = moodKey === 'neutral' ? 'مزاج محايد' : 
+                          moodKey === 'celebration' ? 'احتفال 🎉' :
+                          moodKey === 'mourning' ? 'تعزية 🕯️' : 'تحفيز 🔥';
+        badge.style.background = currentTheme.accent + '20';
+        badge.style.color = currentTheme.accent;
+
+        drawFrame();
+    }
+
+    // --- 2. Drawing Engine (The Composer) ---
+    function drawFrame() {
+        // Clear with Theme Background
+        ctx.fillStyle = currentTheme.bg;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Draw Media Source
+        if (mediaType === 'camera' && currentStream) {
+            // If camera is active, we don't draw it to canvas directly in real-time for performance usually,
+            // but for preview we can overlay the video element behind canvas? 
+            // Better approach: Hide canvas when camera is on, show video. 
+            // But since we need to add text OVER it, let's keep canvas visible and semi-transparent?
+            // Actually, simplest way: Show video element, hide canvas until export.
+            // For this demo, let's assume we draw the video frame to canvas if possible, 
+            // OR just use CSS positioning. Let's stick to CSS positioning for live view.
+            videoEl.style.display = 'block';
+            canvas.style.opacity = '0.5'; // Semi transparent to see video behind? No, better layering.
+            
+            // Correct Approach for Preview:
+            // We will place the Video Element BEHIND the Canvas using CSS z-index.
+            // Then we draw ONLY the text/effects on the Canvas.
+            videoEl.style.zIndex = '1';
+            canvas.style.position = 'absolute';
+            canvas.style.zIndex = '2';
+            canvas.style.pointerEvents = 'none'; // Allow clicks through to buttons if needed
+            
+            // But wait, if we do that, exporting becomes hard because canvas doesn't have video pixels.
+            // SOLUTION FOR EXPORT: When exporting, we must draw the video frame TO the canvas.
+            
+            // For LIVE PREVIEW only:
+            return; 
+        } 
+        else if (uploadedMedia) {
+            if (uploadedMedia.tagName === 'IMG') {
+                // Fit image to canvas (Cover mode)
+                const scale = Math.max(canvas.width / uploadedMedia.width, canvas.height / uploadedMedia.height);
+                const w = uploadedMedia.width * scale;
+                const h = uploadedMedia.height * scale;
+                const x = (canvas.width - w) / 2;
+                const y = (canvas.height - h) / 2;
+                ctx.drawImage(uploadedMedia, x, y, w, h);
+                
+                // Darken slightly for text readability
+                ctx.fillStyle = 'rgba(0,0,0,0.2)';
+                ctx.fillRect(0,0,canvas.width, canvas.height);
+            } else if (uploadedMedia.tagName === 'VIDEO') {
+                 // Similar logic for video frames during export loop
+            }
+        }
+
+        // Draw Text Overlay
+        const text = document.getElementById('captionText').value || "";
+        if(text) {
+            ctx.font = `bold ${canvas.width / 10}px Cairo`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            
+            // Shadow for contrast
+            ctx.shadowColor = "black";
+            ctx.shadowBlur = 10;
+            ctx.shadowOffsetY = 5;
+            
+            ctx.fillStyle = currentTheme.text;
+            ctx.fillText(text.toUpperCase(), canvas.width / 2, canvas.height / 2);
+            
+            ctx.shadowBlur = 0; // Reset
+        }
+    }
+
+    // Adjust Layout for Camera Mode vs Static Mode
+    function updateLayout() {
+        if(mediaType === 'camera') {
+            videoEl.style.display = 'block';
+            canvas.style.display = 'none'; // Hide canvas, show video directly for smoothness
+            // Note: To add text over live video without canvas drawing lag, 
+            // we would typically use HTML Div overlays positioned absolutely.
+            // For simplicity in this single-file demo, we'll skip live text overlay on camera 
+            // and ask user to take a photo first.
+        } else {
+            videoEl.style.display = 'none';
+            canvas.style.display = 'block';
+            drawFrame();
+        }
+    }
+
+    // --- 3. Media Handling ---
+    function startCamera() {
+        navigator.mediaDevices.getUserMedia({ video: true })
+            .then(stream => {
+                currentStream = stream;
+                videoEl.srcObject = stream;
+                mediaType = 'camera';
+                uploadedMedia = null;
+                updateLayout();
+                alert("التقط صورة أولاً لاستخدامها في التصميم (لأن الرسم على الفيديو المباشر صعب تقنياً في ملف واحد).");
+                // Take snapshot immediately
+                takeSnapshot();
+            })
+            .catch(err => alert("خطأ في الكاميرا: " + err));
+    }
+
+    function takeSnapshot() {
+        if(!currentStream) return;
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = videoEl.videoWidth;
+        tempCanvas.height = videoEl.videoHeight;
+        tempCanvas.getContext('2d').drawImage(videoEl, 0, 0);
+        
+        const img = new Image();
+        img.src = tempCanvas.toDataURL();
+        img.onload = () => {
+            uploadedMedia = img;
+            mediaType = 'image';
+            stopCamera();
+            updateLayout();
+            drawFrame();
+        };
+    }
+
+    function stopCamera() {
+        if(currentStream) {
+            currentStream.getTracks().forEach(track => track.stop());
+            currentStream = null;
+        }
+    }
+
+    function handleUpload(input) {
+        const file = input.files[0];
+        if(!file) return;
+        
+        const url = URL.createObjectURL(file);
+        
+        if(file.type.startsWith('image')) {
+            const img = new Image();
+            img.src = url;
+            img.onload = () => {
+                uploadedMedia = img;
+                mediaType = 'image';
+                stopCamera();
+                updateLayout();
+                drawFrame();
+            };
+        } else if (file.type.startsWith('video')) {
+            const vid = document.createElement('video');
+            vid.src = url;
+            vid.muted = true;
+            vid.loop = true;
+            vid.onloadedmetadata = () => {
+                uploadedMedia = vid;
+                mediaType = 'video';
+                stopCamera();
+                updateLayout();
+                // Play video for preview
+                vid.play();
+                // Start animation loop to redraw canvas with video frames
+                animateVideoPreview();
+            };
+        }
+    }
+
+    function animateVideoPreview() {
+        if(mediaType !== 'video' || !uploadedMedia) return;
+        requestAnimationFrame(animateVideoPreview);
+        
+        // Draw current video frame to canvas
+        const scale = Math.max(canvas.width / uploadedMedia.videoWidth, canvas.height / uploadedMedia.videoHeight);
+        const w = uploadedMedia.videoWidth * scale;
+        const h = uploadedMedia.videoHeight * scale;
+        const x = (canvas.width - w) / 2;
+        const y = (canvas.height - h) / 2;
+        
+        ctx.drawImage(uploadedMedia, x, y, w, h);
+        ctx.fillStyle = 'rgba(0,0,0,0.3)';
+        ctx.fillRect(0,0,canvas.width, canvas.height);
+        
+        // Draw Text
+        const text = document.getElementById('captionText').value;
+        if(text) {
+            ctx.font = `bold ${canvas.width / 10}px Cairo`;
+            ctx.textAlign = "center";
+            ctx.fillStyle = currentTheme.text;
+            ctx.shadowColor = "black";
+            ctx.shadowBlur = 10;
+            ctx.fillText(text.toUpperCase(), canvas.width / 2, canvas.height / 2);
+            ctx.shadowBlur = 0;
+        }
+    }
+
+    // --- 4. Audio Recording ---
+    async function toggleAudioRecord() {
+        if(isRecordingAudio) {
+            recorder.stop();
+            isRecordingAudio = false;
+            document.querySelector('.btn-record').innerText = "🎤 صوت";
+            document.querySelector('.btn-record').style.background = "#fee2e2";
+        } else {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                recorder = new MediaRecorder(stream);
+                chunks = [];
+                recorder.ondataavailable = e => chunks.push(e.data);
+                recorder.onstop = () => {
+                    audioBlob = new Blob(chunks, { type: 'audio/wav' });
+                    alert("تم تسجيل الصوت! سيُدمج عند التصدير.");
+                };
+                recorder.start();
+                isRecordingAudio = true;
+                document.querySelector('.btn-record').innerText = "⏹️ إيقاف";
+                document.querySelector('.btn-record').style.background = "#ef4444";
+            } catch(err) {
+                alert("خطأ في الميكروفون");
+            }
+        }
+    }
+
+    // --- 5. Export Logic (The Magic Trick) ---
+    async function exportVideo() {
+        if(mediaType === 'none') return alert("ارفع صورة أو فيديو أولاً!");
+        
+        // Stop any running loops
+        if(mediaType === 'video') uploadedMedia.pause();
+        
+        const duration = 5000; // 5 seconds default
+        
+        // Create a temporary off-screen canvas for rendering if needed, 
+        // but we already have main canvas.
+        
+        const stream = canvas.captureStream(30);
+        
+        // Add Audio Track if recorded
+        if(audioBlob) {
+            const audioCtx = new AudioContext();
+            const arrayBuffer = await audioBlob.arrayBuffer();
+            const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+            
+            const dest = audioCtx.createMediaStreamDestination();
+            const sourceNode = audioCtx.createBufferSource();
+            sourceNode.buffer = audioBuffer;
+            sourceNode.connect(dest);
+            sourceNode.start();
+            
+            // Combine Video Stream and Audio Stream
+            const combinedStream = new MediaStream([
+                ...stream.getVideoTracks(),
+                ...dest.stream.getAudioTracks()
+            ]);
+            
+            recordAndDownload(combinedStream, duration);
+        } else {
+            recordAndDownload(stream, duration);
+        }
+    }
+
+    function recordAndDownload(targetStream, durationMs) {
+        const rec = new MediaRecorder(targetStream, { mimeType: 'video/webm' });
+        const recChunks = [];
+        
+        rec.ondataavailable = e => recChunks.push(e.data);
+        rec.onstop = () => {
+            const blob = new Blob(recChunks, { type: 'video/webm' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `soul-studio-${Date.now()}.webm`;
+            a.click();
+            alert("تم حفظ الفيديو بنجاح! 🎉");
+            
+            // Resume preview if it was video
+            if(mediaType === 'video' && uploadedMedia) uploadedMedia.play();
+            animateVideoPreview();
+        };
+        
+        rec.start();
+        
+        // Ensure animation runs during recording
+        let startTime = Date.now();
+        function renderLoop() {
+            if(Date.now() - startTime > durationMs) {
+                rec.stop();
+                return;
+            }
+            requestAnimationFrame(renderLoop);
+            if(mediaType === 'video') {
+                // Redraw frame manually to ensure captureStream gets updates
+                animateVideoPreview(); 
+            }
+        }
+        renderLoop();
+    }
+
+    // Initial Setup
+    setMood('neutral');
+
+</script>
+</body>
+</html>
