@@ -71,11 +71,25 @@
             position: relative;
         }
         .listing-card:hover { transform: translateY(-5px); }
-        .card-img { height: 200px; background: #E2E8F0; display: flex; align-items: center; justify-content: center; color: #94A3B8; }
+        
+        /* ⭐ حاوية الوسائط المتعددة */
+        .media-container { 
+            height: 220px; background: #E2E8F0; position: relative; overflow: hidden; 
+            display: flex; align-items: center; justify-content: center;
+        }
+        .media-container img, .media-container video {
+            width: 100%; height: 100%; object-fit: cover;
+        }
+        .media-badge {
+            position: absolute; top: 10px; right: 10px;
+            background: rgba(0,0,0,0.6); color: white;
+            padding: 4px 10px; border-radius: 15px; font-size: 0.75rem;
+            backdrop-filter: blur(4px);
+        }
+
         .card-body { padding: 20px; }
         .card-price { font-family: 'Cairo'; font-weight: 900; font-size: 1.4rem; color: var(--accent-gold); margin: 10px 0; }
         
-        /* ⭐ زر الموقع الجديد */
         .map-link-btn {
             display: inline-flex; align-items: center; gap: 5px;
             margin-top: 15px; padding: 8px 16px; 
@@ -89,7 +103,7 @@
         .delete-btn {
             position: absolute; top: 10px; left: 10px; background: var(--danger);
             color: white; border: none; width: 30px; height: 30px; border-radius: 50%;
-            cursor: pointer; display: none;
+            cursor: pointer; display: none; z-index: 10;
         }
 
         /* --- النافذة المنبثقة للإعدادات (Modal) --- */
@@ -123,6 +137,20 @@
         }
         .form-group input:focus { border-color: var(--accent-gold); }
         .form-group input[readonly] { background-color: #F1F5F9; color: #64748b; cursor: not-allowed; }
+
+        /* ⭐ زر رفع الملفات المخصص */
+        .file-upload-wrapper {
+            border: 2px dashed #CBD5E1; border-radius: 10px; padding: 20px;
+            text-align: center; cursor: pointer; transition: 0.3s;
+            background: #F8FAFC;
+        }
+        .file-upload-wrapper:hover { border-color: var(--accent-gold); background: #FFFBEB; }
+        .file-upload-wrapper input[type="file"] { display: none; }
+        .upload-preview { 
+            margin-top: 10px; max-height: 150px; border-radius: 8px; 
+            overflow: hidden; display: none; 
+        }
+        .upload-preview img, .upload-preview video { width: 100%; height: auto; }
 
         .btn-primary {
             width: 100%; padding: 14px; background: var(--accent-gold);
@@ -206,14 +234,8 @@
 
                 <!-- تبويب الإعدادات والتواصل -->
                 <div id="tab-settings">
-                    <div class="form-group">
-                        <label>اسم المالك:</label>
-                        <input type="text" id="adminOwnerName" value="أبو غزوان الحمصي">
-                    </div>
-                    <div class="form-group">
-                        <label>سعر الدولار (لليرة):</label>
-                        <input type="number" id="adminRate" value="14500">
-                    </div>
+                    <div class="form-group"><label>اسم المالك:</label><input type="text" id="adminOwnerName" value="أبو غزوان الحمصي"></div>
+                    <div class="form-group"><label>سعر الدولار (لليرة):</label><input type="number" id="adminRate" value="14500"></div>
                     <div class="form-group">
                         <label>عملة العرض الافتراضية:</label>
                         <select id="adminCurrency">
@@ -256,11 +278,19 @@
                         <input type="text" id="newPriceUSD" readonly placeholder="سيظهر تلقائياً...">
                     </div>
 
-                    <!-- ⭐ حقل رابط الموقع الجديد -->
                     <div class="form-group">
                         <label>رابط الموقع (Google Maps):</label>
                         <input type="url" id="newMapLink" placeholder="https://maps.google.com/...">
-                        <small style="color: var(--accent-gold); font-size: 0.75rem;">* اختياري - سيظهر زر تنقل في الإعلان</small>
+                    </div>
+
+                    <!-- ⭐ حقل رفع الوسائط الجديد -->
+                    <div class="form-group">
+                        <label>صورة أو فيديو للإعلان:</label>
+                        <div class="file-upload-wrapper" onclick="document.getElementById('newMedia').click()">
+                            <span>📁 اضغط هنا لاختيار صورة أو فيديو</span>
+                            <input type="file" id="newMedia" accept="image/*,video/*" onchange="previewMedia(this)">
+                        </div>
+                        <div class="upload-preview" id="mediaPreview"></div>
                     </div>
 
                     <div class="form-group">
@@ -275,10 +305,7 @@
 
     <script>
         // --- البيانات الأولية ---
-        let listings = [
-            { id: 1, type: 'apartments', title: 'شقة 120م إطلالة جنوبية', priceSYP: 250000000, desc: 'سند ملكية، قريب من المدارس', mapLink: '' },
-            { id: 2, type: 'cars', title: 'هيونداي النترا 2018', priceSYP: 180000000, desc: 'فحص كامل، استخدام شخصي', mapLink: 'https://goo.gl/maps/example' }
-        ];
+        let listings = [];
         
         let settings = {
             ownerName: 'أبو غزوان الحمصي', usdRate: 14500, currency: 'SYP',
@@ -286,6 +313,7 @@
         };
 
         const ADMIN_PASS = "1234";
+        let currentMediaBase64 = null; // لتخزين الملف المؤقت
 
         // --- دوال العرض والفلترة ---
         function renderListings(filter = 'all') {
@@ -298,7 +326,20 @@
                         ? `${Math.round(item.priceSYP / settings.usdRate).toLocaleString()} $`
                         : `${item.priceSYP.toLocaleString('ar-SY')} ل.س`;
 
-                    // إنشاء زر الخريطة فقط إذا كان هناك رابط
+                    // تحديد نوع الوسائط وعرضها
+                    let mediaHTML = '<div style="color:#94A3B8">لا توجد وسائط</div>';
+                    let badge = '';
+                    
+                    if (item.media) {
+                        if (item.mediaType === 'video') {
+                            mediaHTML = `<video src="${item.media}" controls playsinline></video>`;
+                            badge = '<span class="media-badge">🎥 فيديو</span>';
+                        } else {
+                            mediaHTML = `<img src="${item.media}" alt="${item.title}">`;
+                            badge = '<span class="media-badge">📷 صورة</span>';
+                        }
+                    }
+
                     const mapButton = item.mapLink 
                         ? `<a href="${item.mapLink}" target="_blank" class="map-link-btn">📍 عرض الموقع على الخريطة</a>` 
                         : '';
@@ -307,7 +348,10 @@
                     card.className = 'listing-card';
                     card.innerHTML = `
                         <button class="delete-btn" onclick="deleteListing(${item.id})">🗑️</button>
-                        <div class="card-img">صورة ${item.type === 'apartments' ? 'الشقة' : 'السيارة'}</div>
+                        <div class="media-container">
+                            ${badge}
+                            ${mediaHTML}
+                        </div>
                         <div class="card-body">
                             <h3 style="font-family:'Cairo'">${item.title}</h3>
                             <div class="card-price">${priceDisplay}</div>
@@ -380,6 +424,7 @@
             updateSocialButtons();
             document.querySelectorAll('.delete-btn').forEach(btn => btn.style.display = 'block');
             renderListings();
+            localStorage.setItem('site_settings', JSON.stringify(settings));
             alert("✅ تم حفظ الإعدادات بنجاح!");
         }
 
@@ -402,6 +447,27 @@
             if(settings.ttLink) hub.innerHTML += `<a href="${settings.ttLink}" class="social-btn btn-tt" target="_blank">🎵</a>`;
         }
 
+        // ⭐ معاينة الوسائط قبل الرفع
+        function previewMedia(input) {
+            const file = input.files[0];
+            const previewDiv = document.getElementById('mediaPreview');
+            
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    currentMediaBase64 = e.target.result;
+                    previewDiv.style.display = 'block';
+                    
+                    if (file.type.startsWith('video')) {
+                        previewDiv.innerHTML = `<video src="${e.target.result}" controls style="max-height:150px; width:100%;"></video>`;
+                    } else {
+                        previewDiv.innerHTML = `<img src="${e.target.result}" style="max-height:150px; width:100%; object-fit:cover;">`;
+                    }
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
         function addNewListing() {
             const newId = Date.now();
             const newItem = {
@@ -410,30 +476,44 @@
                 title: document.getElementById('newTitle').value,
                 priceSYP: Number(document.getElementById('newPriceSYP').value),
                 desc: document.getElementById('newDesc').value,
-                mapLink: document.getElementById('newMapLink').value.trim() // ⭐ حفظ رابط الخريطة
+                mapLink: document.getElementById('newMapLink').value.trim(),
+                media: currentMediaBase64, // حفظ الصورة/الفيديو كـ Base64
+                mediaType: document.getElementById('newMedia').files[0]?.type.startsWith('video') ? 'video' : 'image'
             };
             
             if(!newItem.title || !newItem.priceSYP) return alert("يرجى ملء العنوان والسعر");
             
             listings.unshift(newItem);
             renderListings();
+            localStorage.setItem('site_listings', JSON.stringify(listings));
             alert("✅ تمت إضافة الإعلان بنجاح!");
             
             // تنظيف الحقول
             ['newTitle', 'newPriceSYP', 'newPriceUSD', 'newDesc', 'newMapLink'].forEach(id => document.getElementById(id).value = '');
+            document.getElementById('newMedia').value = '';
+            document.getElementById('mediaPreview').style.display = 'none';
+            currentMediaBase64 = null;
         }
 
         function deleteListing(id) {
             if(confirm("هل أنت متأكد من حذف هذا الإعلان؟")) {
                 listings = listings.filter(item => item.id !== id);
                 renderListings();
+                localStorage.setItem('site_listings', JSON.stringify(listings));
             }
         }
 
-        // التحميل الأولي
+        // التحميل الأولي واسترجاع البيانات المحفوظة
         window.addEventListener('DOMContentLoaded', () => {
+            const savedSettings = localStorage.getItem('site_settings');
+            const savedListings = localStorage.getItem('site_listings');
+            
+            if(savedSettings) settings = JSON.parse(savedSettings);
+            if(savedListings) listings = JSON.parse(savedListings);
+            
             renderListings();
             updateSocialButtons();
+            document.getElementById('displayOwnerName').innerText = settings.ownerName;
         });
 
         document.getElementById('settingsModal').addEventListener('click', (e) => {
