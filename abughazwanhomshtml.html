@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>أبو غزوان الحمصي | عقارات وسيارات باب عمرو</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Tajawal:wght@400;500&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-dark: #0F172A;
+            --accent-gold: #D4AF37;
+            --bg-light: #F8FAFC;
+            --text-main: #1E293B;
+            --white: #FFFFFF;
+            --danger: #EF4444;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; scroll-behavior: smooth; }
+        
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: var(--bg-light);
+            color: var(--text-main);
+            line-height: 1.6;
+            overflow-x: hidden;
+            padding-bottom: 80px; /* مساحة للأزرار العائمة */
+        }
+
+        /* --- الهيدر والعلامة التجارية --- */
+        header {
+            background: var(--white);
+            padding: 20px 5%;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            position: sticky; top: 0; z-index: 100;
+        }
+        .brand-area h1 {
+            font-family: 'Cairo'; font-weight: 900; font-size: 1.5rem;
+            color: var(--accent-gold); margin-bottom: 2px;
+        }
+        .brand-area p { font-size: 0.8rem; color: #64748b; }
+
+        /* زر دخول المالك السري */
+        .admin-trigger-btn {
+            background: transparent; border: 1px solid #E2E8F0;
+            padding: 8px 15px; border-radius: 20px; font-size: 0.8rem;
+            color: #64748b; cursor: pointer; transition: 0.3s;
+            display: flex; align-items: center; gap: 5px;
+        }
+        .admin-trigger-btn:hover { background: #F1F5F9; color: var(--primary-dark); }
+
+        /* --- الفلترة والشبكة --- */
+        .category-filter {
+            display: flex; justify-content: center; gap: 10px; padding: 30px 5%;
+            flex-wrap: wrap;
+        }
+        .filter-btn {
+            padding: 10px 20px; border: none; border-radius: 25px;
+            background: var(--white); color: var(--text-main);
+            font-family: 'Cairo'; font-weight: 700; cursor: pointer;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05); transition: 0.3s;
+        }
+        .filter-btn.active { background: var(--accent-gold); color: white; }
+
+        .listings-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 25px; padding: 20px 5%;
+        }
+        .listing-card {
+            background: var(--white); border-radius: 20px; overflow: hidden;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05); transition: 0.3s;
+            position: relative;
+        }
+        .listing-card:hover { transform: translateY(-5px); }
+        .card-img { height: 200px; background: #E2E8F0; display: flex; align-items: center; justify-content: center; color: #94A3B8; }
+        .card-body { padding: 20px; }
+        .card-price { font-family: 'Cairo'; font-weight: 900; font-size: 1.4rem; color: var(--accent-gold); margin: 10px 0; }
+        .delete-btn {
+            position: absolute; top: 10px; left: 10px; background: var(--danger);
+            color: white; border: none; width: 30px; height: 30px; border-radius: 50%;
+            cursor: pointer; display: none; /* مخفي افتراضياً */
+        }
+
+        /* --- النافذة المنبثقة للإعدادات (Modal) --- */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(5px); z-index: 2000;
+            display: none; justify-content: center; align-items: center;
+            opacity: 0; transition: opacity 0.3s ease;
+        }
+        .modal-overlay.active { display: flex; opacity: 1; }
+
+        .modal-content {
+            background: var(--white); width: 90%; max-width: 450px;
+            border-radius: 24px; padding: 30px; position: relative;
+            transform: translateY(20px); transition: transform 0.3s ease;
+            max-height: 90vh; overflow-y: auto;
+        }
+        .modal-overlay.active .modal-content { transform: translateY(0); }
+
+        .close-modal {
+            position: absolute; top: 15px; left: 15px; background: #F1F5F9;
+            border: none; width: 35px; height: 35px; border-radius: 50%;
+            cursor: pointer; font-size: 1.2rem; color: #64748b;
+        }
+
+        /* حقول الإدخال داخل المودال */
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 0.85rem; color: #64748b; margin-bottom: 5px; }
+        .form-group input, .form-group select {
+            width: 100%; padding: 12px; border: 1px solid #E2E8F0;
+            border-radius: 10px; font-family: 'Tajawal'; outline: none;
+        }
+        .form-group input:focus { border-color: var(--accent-gold); }
+
+        .btn-primary {
+            width: 100%; padding: 14px; background: var(--accent-gold);
+            border: none; border-radius: 10px; color: white; font-weight: bold;
+            font-family: 'Cairo'; cursor: pointer; margin-top: 10px;
+        }
+        .btn-secondary {
+            width: 100%; padding: 12px; background: #F1F5F9;
+            border: none; border-radius: 10px; color: var(--text-main);
+            font-weight: bold; cursor: pointer; margin-top: 10px;
+        }
+
+        /* شاشة تسجيل الدخول */
+        #loginScreen { text-align: center; }
+        #loginScreen input { text-align: center; font-size: 1.2rem; letter-spacing: 5px; }
+
+        /* شاشة الإدارة */
+        #adminPanel { display: none; }
+        .admin-tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 1px solid #E2E8F0; padding-bottom: 10px; }
+        .tab-btn { flex: 1; padding: 8px; background: transparent; border: none; font-weight: bold; color: #94A3B8; cursor: pointer; }
+        .tab-btn.active { color: var(--accent-gold); border-bottom: 2px solid var(--accent-gold); }
+
+        /* أزرار التواصل العائمة */
+        .social-hub {
+            position: fixed; bottom: 20px; left: 20px; z-index: 999;
+            display: flex; flex-direction: column; gap: 10px;
+        }
+        .social-btn {
+            width: 50px; height: 50px; border-radius: 50%; display: flex;
+            justify-content: center; align-items: center; color: white;
+            text-decoration: none; font-size: 1.3rem; box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        .btn-wa { background: #25D366; }
+        .btn-fb { background: #1877F2; }
+
+        @media (max-width: 768px) {
+            .listings-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- الهيدر -->
+    <header>
+        <div class="brand-area">
+            <h1 id="displayOwnerName">أبو غزوان الحمصي</h1>
+            <p>عقارات وسيارات باب عمرو - حمص</p>
+        </div>
+        <!-- الزر السري لدخول المالك -->
+        <button class="admin-trigger-btn" onclick="openLoginModal()">⚙️ دخول المالك</button>
+    </header>
+
+    <!-- الفلترة -->
+    <div class="category-filter">
+        <button class="filter-btn active" onclick="filterListings('all')">الكل</button>
+        <button class="filter-btn" onclick="filterListings('apartments')">شقق</button>
+        <button class="filter-btn" onclick="filterListings('cars')">سيارات</button>
+    </div>
+
+    <!-- شبكة الإعلانات -->
+    <main class="listings-grid" id="listingsContainer">
+        <!-- سيتم ملؤها ديناميكياً -->
+    </main>
+
+    <!-- أزرار التواصل -->
+    <div class="social-hub">
+        <a href="#" class="social-btn btn-wa" id="waLink">💬</a>
+        <a href="#" class="social-btn btn-fb" id="fbLink">📘</a>
+    </div>
+
+    <!-- النافذة المنبثقة (Modal) -->
+    <div class="modal-overlay" id="settingsModal">
+        <div class="modal-content">
+            <button class="close-modal" onclick="closeModal()">✕</button>
+            
+            <!-- شاشة تسجيل الدخول -->
+            <div id="loginScreen">
+                <h3 style="font-family:'Cairo'; margin-bottom:20px;">🔐 منطقة المالك فقط</h3>
+                <div class="form-group">
+                    <input type="password" id="passwordInput" placeholder="أدخل كلمة المرور">
+                </div>
+                <button class="btn-primary" onclick="checkPassword()">دخول</button>
+                <p style="font-size:0.8rem; color:#94A3B8; margin-top:15px;">كلمة المرور الافتراضية: 1234</p>
+            </div>
+
+            <!-- لوحة التحكم الكاملة -->
+            <div id="adminPanel">
+                <div class="admin-tabs">
+                    <button class="tab-btn active" onclick="switchTab('settings')">الإعدادات العامة</button>
+                    <button class="tab-btn" onclick="switchTab('add')">إضافة إعلان</button>
+                </div>
+
+                <!-- تبويب الإعدادات -->
+                <div id="tab-settings">
+                    <div class="form-group">
+                        <label>اسم المالك:</label>
+                        <input type="text" id="adminOwnerName" value="أبو غزوان الحمصي">
+                    </div>
+                    <div class="form-group">
+                        <label>سعر الدولار (لليرة):</label>
+                        <input type="number" id="adminRate" value="14500">
+                    </div>
+                    <div class="form-group">
+                        <label>عملة العرض الافتراضية:</label>
+                        <select id="adminCurrency">
+                            <option value="SYP">ليرة سورية</option>
+                            <option value="USD">دولار أمريكي</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>رقم الواتساب:</label>
+                        <input type="text" id="adminWa" value="963999999999">
+                    </div>
+                    <button class="btn-primary" onclick="saveSettings()">💾 حفظ الإعدادات</button>
+                </div>
+
+                <!-- تبويب إضافة إعلان -->
+                <div id="tab-add" style="display:none;">
+                    <div class="form-group">
+                        <label>نوع الإعلان:</label>
+                        <select id="newType">
+                            <option value="apartments">شقة</option>
+                            <option value="cars">سيارة</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>العنوان:</label>
+                        <input type="text" id="newTitle" placeholder="مثال: شقة 100م طابق ثاني">
+                    </div>
+                    <div class="form-group">
+                        <label>السعر (بالليرة):</label>
+                        <input type="number" id="newPriceSYP" placeholder="250000000">
+                    </div>
+                    <div class="form-group">
+                        <label>الوصف:</label>
+                        <input type="text" id="newDesc" placeholder="تفاصيل إضافية...">
+                    </div>
+                    <button class="btn-primary" onclick="addNewListing()">➕ إضافة الإعلان</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- البيانات الأولية ---
+        let listings = [
+            { id: 1, type: 'apartments', title: 'شقة 120م إطلالة جنوبية', priceSYP: 250000000, desc: 'سند ملكية، قريب من المدارس' },
+            { id: 2, type: 'cars', title: 'هيونداي النترا 2018', priceSYP: 180000000, desc: 'فحص كامل، استخدام شخصي' }
+        ];
+        
+        let settings = {
+            ownerName: 'أبو غزوان الحمصي',
+            usdRate: 14500,
+            currency: 'SYP',
+            waNumber: '963999999999'
+        };
+
+        const ADMIN_PASS = "1234"; // كلمة المرور السرية
+
+        // --- دوال العرض والفلترة ---
+        function renderListings(filter = 'all') {
+            const container = document.getElementById('listingsContainer');
+            container.innerHTML = '';
+            
+            listings.forEach(item => {
+                if (filter === 'all' || item.type === filter) {
+                    const priceDisplay = settings.currency === 'USD' 
+                        ? `${Math.round(item.priceSYP / settings.usdRate).toLocaleString()} $`
+                        : `${item.priceSYP.toLocaleString('ar-SY')} ل.س`;
+
+                    const card = document.createElement('article');
+                    card.className = 'listing-card';
+                    card.innerHTML = `
+                        <button class="delete-btn" onclick="deleteListing(${item.id})">🗑️</button>
+                        <div class="card-img">صورة ${item.type === 'apartments' ? 'الشقة' : 'السيارة'}</div>
+                        <div class="card-body">
+                            <h3 style="font-family:'Cairo'">${item.title}</h3>
+                            <div class="card-price">${priceDisplay}</div>
+                            <p style="color:#64748b; font-size:0.9rem">${item.desc}</p>
+                            <div style="margin-top:15px; font-weight:bold; color:var(--accent-gold)">✅ ${settings.ownerName}</div>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                }
+            });
+        }
+
+        function filterListings(type) {
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+            renderListings(type);
+        }
+
+        // --- إدارة المودال والأمان ---
+        function openLoginModal() {
+            document.getElementById('settingsModal').classList.add('active');
+            document.getElementById('loginScreen').style.display = 'block';
+            document.getElementById('adminPanel').style.display = 'none';
+            document.getElementById('passwordInput').value = '';
+            document.getElementById('passwordInput').focus();
+        }
+
+        function closeModal() {
+            document.getElementById('settingsModal').classList.remove('active');
+        }
+
+        function checkPassword() {
+            const pass = document.getElementById('passwordInput').value;
+            if (pass === ADMIN_PASS) {
+                document.getElementById('loginScreen').style.display = 'none';
+                document.getElementById('adminPanel').style.display = 'block';
+                loadSettingsToInputs();
+            } else {
+                alert("❌ كلمة المرور خاطئة!");
+            }
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById('tab-settings').style.display = tabName === 'settings' ? 'block' : 'none';
+            document.getElementById('tab-add').style.display = tabName === 'add' ? 'block' : 'none';
+        }
+
+        // --- وظائف الإدارة ---
+        function loadSettingsToInputs() {
+            document.getElementById('adminOwnerName').value = settings.ownerName;
+            document.getElementById('adminRate').value = settings.usdRate;
+            document.getElementById('adminCurrency').value = settings.currency;
+            document.getElementById('adminWa').value = settings.waNumber;
+        }
+
+        function saveSettings() {
+            settings.ownerName = document.getElementById('adminOwnerName').value;
+            settings.usdRate = Number(document.getElementById('adminRate').value);
+            settings.currency = document.getElementById('adminCurrency').value;
+            settings.waNumber = document.getElementById('adminWa').value;
+            
+            // تحديث الواجهة
+            document.getElementById('displayOwnerName').innerText = settings.ownerName;
+            document.getElementById('waLink').href = `https://wa.me/${settings.waNumber}`;
+            
+            // إظهار أزرار الحذف للمالك فقط
+            document.querySelectorAll('.delete-btn').forEach(btn => btn.style.display = 'block');
+            
+            renderListings(); // إعادة رسم الأسعار بالعملة الجديدة
+            alert("✅ تم حفظ الإعدادات بنجاح!");
+        }
+
+        function addNewListing() {
+            const newId = Date.now();
+            const newItem = {
+                id: newId,
+                type: document.getElementById('newType').value,
+                title: document.getElementById('newTitle').value,
+                priceSYP: Number(document.getElementById('newPriceSYP').value),
+                desc: document.getElementById('newDesc').value
+            };
+            
+            if(!newItem.title || !newItem.priceSYP) return alert("يرجى ملء جميع الحقول");
+            
+            listings.unshift(newItem); // إضافة في البداية
+            renderListings();
+            alert("✅ تمت إضافة الإعلان بنجاح!");
+            
+            // تنظيف الحقول
+            document.getElementById('newTitle').value = '';
+            document.getElementById('newPriceSYP').value = '';
+            document.getElementById('newDesc').value = '';
+        }
+
+        function deleteListing(id) {
+            if(confirm("هل أنت متأكد من حذف هذا الإعلان؟")) {
+                listings = listings.filter(item => item.id !== id);
+                renderListings();
+            }
+        }
+
+        // التحميل الأولي
+        window.addEventListener('DOMContentLoaded', () => {
+            renderListings();
+            document.getElementById('waLink').href = `https://wa.me/${settings.waNumber}`;
+        });
+
+        // إغلاق المودال عند النقر خارج المحتوى
+        document.getElementById('settingsModal').addEventListener('click', (e) => {
+            if(e.target === document.getElementById('settingsModal')) closeModal();
+        });
+    </script>
+</body>
+</html>
